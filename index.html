@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Control de Producción e Insumos</title>
+  <style>
+    /* ==========================================================================
+       VARIABLES DE DISEÑO Y TEMA (Mobile-First, limpio y de alto contraste)
+       ========================================================================== */
+    :root {
+      --bg-app: #f3f4f6;
+      --bg-card: #ffffff;
+      --bg-subtle: #f9fafb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border-color: #e5e7eb;
+
+      /* Colores de acción y estado */
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+
+      --yes-color: #059669;
+      --yes-bg: #ecfdf5;
+      --yes-border: #10b981;
+
+      --no-color: #d97706;
+      --no-bg: #fffbeb;
+      --no-border: #f59e0b;
+
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    /* ==========================================================================
+       ENCABEZADO Y BARRA DE PROGRESO
+       ========================================================================== */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .app-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-icon-small {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon-small:active {
+      background: #e5e7eb;
+    }
+
+    /* Indicador de pasos (Stepper) */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      max-width: 680px;
+      margin: 12px auto 0;
+    }
+
+    .step-pill {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 20px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      transition: all 0.2s ease;
+    }
+
+    .step-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .step-pill.done {
+      background: var(--yes-bg);
+      color: var(--yes-color);
+      border-color: var(--yes-border);
+    }
+
+    /* ==========================================================================
+       CONTENEDOR PRINCIPAL Y TARJETAS
+       ========================================================================== */
+    main {
+      max-width: 680px;
+      margin: 16px auto;
+      padding: 0 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+
+    .section-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       FORMULARIOS E INPUTS TÁCTILES
+       ========================================================================== */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Control de cantidad rápida (+/-) */
+    .qty-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-subtle);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:active {
+      background: #e5e7eb;
+    }
+
+    .qty-input {
+      text-align: center;
+      font-size: 1.25rem !important;
+      font-weight: 800;
+    }
+
+    /* ==========================================================================
+       TARJETAS DE INSUMOS (INGREDIENTES Y EMPAQUETADO)
+       ========================================================================== */
+    .context-banner {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.92rem;
+    }
+
+    .item-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .item-card.status-yes {
+      border-color: var(--yes-border);
+      background: linear-gradient(to bottom, #ffffff, #f6fef9);
+    }
+
+    .item-card.status-no {
+      border-color: var(--no-border);
+      background: linear-gradient(to bottom, #ffffff, #fffdf5);
+    }
+
+    .item-header {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .item-img-box {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      flex-shrink: 0;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .item-img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      word-wrap: break-word;
+    }
+
+    .item-qty-badge {
+      display: inline-block;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .item-qty-badge strong {
+      color: var(--primary);
+      font-size: 0.98rem;
+    }
+
+    /* Botones táctiles grandes Sí / No */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      min-height: 54px;
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .choice-btn span.sub {
+      font-size: 0.72rem;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .choice-btn.btn-yes.selected {
+      background: var(--yes-color);
+      border-color: var(--yes-color);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(5, 150, 105, 0.25);
+    }
+
+    .choice-btn.btn-no.selected {
+      background: var(--no-color);
+      border-color: var(--no-color);
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(217, 119, 6, 0.28);
+    }
+
+    /* Detalles opcionales cuando se marca "No (Compra del día)" */
+    .purchase-details {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--no-border);
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 8px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .purchase-details input {
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      border-color: #fcd34d;
+      background: #ffffff;
+    }
+
+    /* ==========================================================================
+       SECCIÓN "+ AGREGAR MATERIAL EXTRA"
+       ========================================================================== */
+    .extra-box {
+      background: var(--bg-card);
+      border: 2px dashed #93c5fd;
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin: 18px 0;
+    }
+
+    .btn-toggle-extra {
+      width: 100%;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .extra-form {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .extra-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .extra-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .extra-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 0.88rem;
+    }
+
+    .extra-chip.is-purchase {
+      background: var(--no-bg);
+      border-color: var(--no-border);
+    }
+
+    .badge-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+
+    .badge-ok {
+      background: var(--yes-bg);
+      color: var(--yes-color);
+    }
+
+    .badge-buy {
+      background: var(--no-color);
+      color: #ffffff;
+    }
+
+    .btn-remove-extra {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    /* ==========================================================================
+       BOTONES PRINCIPALES DE NAVEGACIÓN
+       ========================================================================== */
+    .btn-primary {
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn-primary:active {
+      background: var(--primary-hover);
+      transform: scale(0.99);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:active {
+      background: var(--bg-subtle);
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* ==========================================================================
+       RESUMEN EXTENDIDO
+       ========================================================================== */
+    .summary-block {
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border-color);
+    }
+
+    .summary-block.block-yes {
+      background: var(--yes-bg);
+      border-color: #a7f3d0;
+    }
+
+    .summary-block.block-no {
+      background: var(--no-bg);
+      border-color: #fde68a;
+    }
+
+    .summary-block.block-extra {
+      background: var(--primary-light);
+      border-color: #bfdbfe;
+    }
+
+    .summary-block h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .summary-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .summary-list li {
+      font-size: 0.92rem;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 8px 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .summary-empty {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .btn-whatsapp {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      padding: 15px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      grid-column: 1 / -1;
+      box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25);
+    }
+
+    /* ==========================================================================
+       HISTORIAL Y NOTIFICACIONES (TOAST)
+       ========================================================================== */
+    .history-item {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #111827;
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 30px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ENCABEZADO STICKY -->
+  <header>
+    <div class="header-top">
+      <div class="app-title">
+        <span>📋</span> Control de Producción
+      </div>
+      <button type="button" class="btn-icon-small" id="btnToggleHistory" onclick="toggleHistoryView()">
+        🕒 Historial (<span id="historyCount">0</span>)
+      </button>
+    </div>
+
+    <!-- Barra de progreso de 4 pasos -->
+    <div class="stepper" id="stepperBar">
+      <div class="step-pill active" id="pill-0">1. Inicio</div>
+      <div class="step-pill" id="pill-1">2. Insumos</div>
+      <div class="step-pill" id="pill-2">3. Empaque</div>
+      <div class="step-pill" id="pill-3">4. Resumen</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ======================================================================
+         VISTA DE HISTORIAL (OCULTA POR DEFECTO)
+         ====================================================================== -->
+    <section id="view-history" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 class="section-title" style="margin:0;">Registros Guardados</h2>
+        <button type="button" class="btn-icon-small" onclick="toggleHistoryView()">✕ Cerrar</button>
+      </div>
+      <p class="section-subtitle">Historial guardado automáticamente en este dispositivo.</p>
+      <div id="historyListContainer"></div>
+      <button type="button" class="btn-secondary" style="margin-top:10px; color:var(--danger); border-color:#fecaca;" onclick="clearAllHistory()">
+        🗑️ Borrar todo el historial
+      </button>
+    </section>
+
+    <!-- ======================================================================
+         PASO 0: SELECCIÓN INICIAL DE PRODUCTO Y CANTIDAD "X"
+         ====================================================================== -->
+    <section id="step-0" class="card">
+      <h1 class="section-title">Nueva Producción</h1>
+      <p class="section-subtitle">Selecciona el producto a elaborar y la cantidad a producir.</p>
+
+      <div class="form-group">
+        <label for="selectProduct">Producto a preparar</label>
+        <select id="selectProduct"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="inputBatchQty">Cantidad "X" a producir (<span id="productUnitLabel">unidades</span>)</label>
+        <div class="qty-control">
+          <button type="button" class="qty-btn" onclick="adjustBatchQty(-1)">−</button>
+          <input type="number" id="inputBatchQty" class="qty-input" value="1" min="1" step="1" inputmode="numeric">
+          <button type="button" class="qty-btn" onclick="adjustBatchQty(1)">+</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="inputRespName">Responsable / Turno (opcional)</label>
+        <input type="text" id="inputRespName" placeholder="Ej. Turno Mañana - Juan">
+      </div>
+
+      <button type="button" class="btn-primary" onclick="startProduction()">
+        Comenzar: Revisar Ingredientes →
+      </button>
+    </section>
+
+    <!-- ======================================================================
+         PASO 1: ETAPA 1 — INGREDIENTES
+         ====================================================================== -->
+    <section id="step-1" class="hidden">
+      <div class="context-banner">
+        <div>
+          <strong id="bannerProdName1">Canelones</strong><br>
+          <span style="font-size:0.82rem;">Etapa 1 de 2: Ingredientes de preparación</span>
+        </div>
+        <div style="text-align:right;">
+          <span style="font-size:0.78rem; display:block;">Cantidad</span>
+          <strong style="font-size:1.1rem;" id="bannerQty1">1</strong>
+        </div>
+      </div>
+
+      <div id="ingredientsContainer"></div>
+
+      <!-- Opción "+ Agregar material extra" justo encima del botón principal -->
+      <div class="extra-box">
+        <button type="button" class="btn-toggle-extra" onclick="toggleExtraForm('ingredients')">
+          + Agregar material extra
+        </button>
+
+        <div id="extraForm-ingredients" class="extra-form hidden">
+          <input type="text" id="extraName-ingredients" placeholder="Nombre del insumo extra (ej. Azúcar impalpable)">
+          <div class="extra-row-2">
+            <input type="text" id="extraQty-ingredients" placeholder="Cantidad (ej. 100 gr)">
+            <select id="extraSource-ingredients" onchange="toggleExtraCost('ingredients')">
+              <option value="yes">Disponible (Stock)</option>
+              <option value="no">Compra del día (Caja)</option>
+            </select>
+          </div>
+          <input type="number" id="extraCost-ingredients" class="hidden" placeholder="Monto gastado S/ (opcional)" step="0.10" inputmode="decimal">
+          <button type="button" class="btn-primary" style="padding:12px;" onclick="addExtraItem('ingredients')">
+            Guardar material extra
+          </button>
+        </div>
+
+        <div id="extraList-ingredients" class="extra-list"></div>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" class="btn-primary" onclick="goToPackaging()">
+          Enviar ingredientes y pasar a empaquetado →
+        </button>
+        <button type="button" class="btn-secondary" onclick="goToStep(0)">
+          ← Cambiar producto o cantidad
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         PASO 2: ETAPA 2 — EMPAQUETADO (PACKING)
+         ====================================================================== -->
+    <section id="step-2" class="hidden">
+      <div class="context-banner">
+        <div>
+          <strong id="bannerProdName2">Canelones</strong><br>
+          <span style="font-size:0.82rem;">Etapa 2 de 2: Empaquetado (Packing)</span>
+        </div>
+        <div style="text-align:right;">
+          <span style="font-size:0.78rem; display:block;">Cantidad</span>
+          <strong style="font-size:1.1rem;" id="bannerQty2">1</strong>
+        </div>
+      </div>
+
+      <div id="packagingContainer"></div>
+
+      <!-- Opción "+ Agregar material extra" justo encima del botón principal -->
+      <div class="extra-box">
+        <button type="button" class="btn-toggle-extra" onclick="toggleExtraForm('packaging')">
+          + Agregar material extra
+        </button>
+
+        <div id="extraForm-packaging" class="extra-form hidden">
+          <input type="text" id="extraName-packaging" placeholder="Material extra (ej. Cinta adhesiva, Bolsa extra)">
+          <div class="extra-row-2">
+            <input type="text" id="extraQty-packaging" placeholder="Cantidad (ej. 5 unid.)">
+            <select id="extraSource-packaging" onchange="toggleExtraCost('packaging')">
+              <option value="yes">Disponible (Stock)</option>
+              <option value="no">Compra del día (Caja)</option>
+            </select>
+          </div>
+          <input type="number" id="extraCost-packaging" class="hidden" placeholder="Monto gastado S/ (opcional)" step="0.10" inputmode="decimal">
+          <button type="button" class="btn-primary" style="padding:12px;" onclick="addExtraItem('packaging')">
+            Guardar material extra
+          </button>
+        </div>
+
+        <div id="extraList-packaging" class="extra-list"></div>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" class="btn-primary" onclick="finishAndShowSummary()">
+          Enviar empaquetado y ver resumen ✓
+        </button>
+        <button type="button" class="btn-secondary" onclick="goToStep(1)">
+          ← Volver a ingredientes
+        </button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         PASO 3: RESUMEN EXTENDIDO Y EXPORTACIÓN
+         ====================================================================== -->
+    <section id="step-3" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+          <div>
+            <h2 class="section-title">Resumen de Producción</h2>
+            <p class="section-subtitle" id="summaryMeta" style="margin-bottom:0;"></p>
+          </div>
+          <span class="badge-tag badge-ok" style="font-size:0.8rem; padding:4px 8px;">Guardado ✓</span>
+        </div>
+
+        <!-- 1. Insumos usados (Sí) -->
+        <div class="summary-block block-yes">
+          <h3>✅ Insumos usados (Stock / Sí)</h3>
+          <ul class="summary-list" id="summaryYesList"></ul>
+        </div>
+
+        <!-- 2. Comprados en el momento / Caja del día (No) -->
+        <div class="summary-block block-no">
+          <h3>🛒 Comprados en el momento / Caja del día (No)</h3>
+          <ul class="summary-list" id="summaryNoList"></ul>
+        </div>
+
+        <!-- 3. Material extra agregado -->
+        <div class="summary-block block-extra">
+          <h3>➕ Material extra agregado</h3>
+          <ul class="summary-list" id="summaryExtraList"></ul>
+        </div>
+
+        <!-- Botones de Exportación y Nueva Producción -->
+        <div class="export-grid">
+          <button type="button" class="btn-whatsapp" onclick="copySummaryToClipboard()">
+            📋 Copiar resumen (para WhatsApp / Notas)
+          </button>
+          <button type="button" class="btn-secondary" onclick="downloadSummaryTxt()">
+            ⬇️ Descargar .TXT
+          </button>
+          <button type="button" class="btn-secondary" onclick="resetForNewProduction()">
+            🔄 Nueva preparación
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Notificación flotante (reemplaza alert()) -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ==========================================================================
+       1. CATÁLOGO DE PRODUCTOS, INGREDIENTES Y EMPAQUETADO (FÁCIL DE EDITAR)
+       --------------------------------------------------------------------------
+       Instrucciones para ampliar tu catálogo:
+       - Copia y pega un bloque dentro de CATALOGO_PRODUCTOS.
+       - "baseBatch": indica para cuántas unidades/porciones está pensada la receta base
+         (ej. si baseBatch = 1 y produces X = 3, las cantidades numéricas se multiplican x3).
+       - "qtyPerBatch": cantidad numérica requerida por cada unidad/lote base.
+       - "unit": unidad de medida ("unid.", "tabletas", "sobres", "tarros", "gr", etc.).
+       - "img": ruta relativa para GitHub Pages (ej. "./img/galleta.jpg"). Si la imagen
+         aún no existe en tu carpeta /img, se mostrará automáticamente un ícono limpio.
+       ========================================================================== */
+    const CATALOGO_PRODUCTOS = [
+      {
+        id: "canelones",
+        name: "Canelones",
+        unitLabel: "lotes / tandas",
+        baseBatch: 1,
+        ingredients: [
+          {
+            id: "ing-galleta",
+            name: "Tubo de galleta preparado",
+            qtyPerBatch: 1,
+            unit: "tubo(s)",
+            img: "./img/tubo-galleta.jpg"
+          },
+          {
+            id: "ing-chocolate",
+            name: "Tabletas de chocolate bitter",
+            qtyPerBatch: 3,
+            unit: "tableta(s)",
+            img: "./img/chocolate-bitter.jpg"
+          },
+          {
+            id: "ing-chantilly",
+            name: "Sobre de chantilly sin preparar 250 gr",
+            qtyPerBatch: 1,
+            unit: "sobre(s)",
+            img: "./img/chantilly-250g.jpg"
+          },
+          {
+            id: "ing-leche",
+            name: "Leche de tarro Gloria",
+            qtyPerBatch: 1,
+            unit: "tarro(s)",
+            img: "./img/leche-gloria.jpg"
+          }
+        ],
+        packaging: [
+          {
+            id: "pack-caja",
+            name: "Caja / Domo transparente para canelones",
+            qtyPerBatch: 1,
+            unit: "unid.",
+            img: "./img/caja-canelones.jpg"
+          },
+          {
+            id: "pack-etiqueta",
+            name: "Etiqueta adhesiva de marca / fecha",
+            qtyPerBatch: 1,
+            unit: "unid.",
+            img: "./img/etiqueta.jpg"
+          },
+          {
+            id: "pack-bolsa",
+            name: "Bolsa de despacho",
+            qtyPerBatch: 1,
+            unit: "unid.",
+            img: "./img/bolsa-despacho.jpg"
+          }
+        ]
+      }
+      /* EJEMPLO DE CÓMO AGREGAR OTRO PRODUCTO:
+      ,{
+        id: "alfajores",
+        name: "Alfajores Clásicos",
+        unitLabel: "cajas",
+        baseBatch: 1,
+        ingredients: [
+          { id: "ing-manjar", name: "Manjar blanco", qtyPerBatch: 250, unit: "gr", img: "./img/manjar.jpg" }
+        ],
+        packaging: [
+          { id: "pack-cajita", name: "Cajita kraft", qtyPerBatch: 1, unit: "unid.", img: "./img/caja-kraft.jpg" }
+        ]
+      }
+      */
+    ];
+
+    /* ==========================================================================
+       2. ESTADO GLOBAL DE LA APLICACIÓN Y PERSISTENCIA
+       ========================================================================== */
+    const STORAGE_KEY_HISTORY = "prod_tracker_history_v1";
+    const STORAGE_KEY_DRAFT = "prod_tracker_draft_v1";
+
+    let state = {
+      step: 0,
+      productId: CATALOGO_PRODUCTOS[0].id,
+      batchQty: 1,
+      responsible: "",
+      // Mapa de respuestas: { [itemId]: { status: 'yes'|'no'|null, cost: '', note: '' } }
+      responses: {},
+      // Extras agregados antes de enviar cada etapa
+      extras: {
+        ingredients: [], // { id, name, qty, isPurchase, cost }
+        packaging: []
+      },
+      lastSavedRecord: null
+    };
+
+    /* ==========================================================================
+       3. INICIALIZACIÓN Y UTILIDADES VISUALES
+       ========================================================================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      populateProductSelect();
+      loadDraftIfAvailable();
+      updateHistoryBadge();
+      renderStep();
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2800);
+    }
+
+    // Genera un respaldo SVG limpio si la ruta ./img/... aún no existe en GitHub Pages
+    function getFallbackSVG(category) {
+      const icon = category === "packaging"
+        ? `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`
+        : `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/></svg>`;
+      return icon;
+    }
+
+    function handleImgError(imgEl, category) {
+      const parent = imgEl.parentElement;
+      if (parent) {
+        parent.innerHTML = getFallbackSVG(category);
+      }
+    }
+
+    function getCurrentProduct() {
+      return CATALOGO_PRODUCTOS.find(p => p.id === state.productId) || CATALOGO_PRODUCTOS[0];
+    }
+
+    function formatCalcQty(qtyPerBatch, baseBatch, targetBatch) {
+      const raw = (qtyPerBatch / (baseBatch || 1)) * targetBatch;
+      return Number.isInteger(raw) ? raw : Number(raw.toFixed(2));
+    }
+
+    /* ==========================================================================
+       4. PASO 0: CONFIGURACIÓN INICIAL
+       ========================================================================== */
+    function populateProductSelect() {
+      const sel = document.getElementById("selectProduct");
+      sel.innerHTML = CATALOGO_PRODUCTOS.map(p =>
+        `<option value="${p.id}">${p.name}</option>`
+      ).join("");
+
+      sel.addEventListener("change", (e) => {
+        state.productId = e.target.value;
+        const prod = getCurrentProduct();
+        document.getElementById("productUnitLabel").textContent = prod.unitLabel || "unidades";
+        saveDraft();
+      });
+    }
+
+    function adjustBatchQty(delta) {
+      const input = document.getElementById("inputBatchQty");
+      let val = parseInt(input.value, 10) || 1;
+      val = Math.max(1, val + delta);
+      input.value = val;
+      state.batchQty = val;
+      saveDraft();
+    }
+
+    function startProduction() {
+      const qtyVal = parseInt(document.getElementById("inputBatchQty").value, 10);
+      if (!qtyVal || qtyVal < 1) {
+        showToast("⚠️ Ingresa una cantidad válida mayor a 0");
+        return;
+      }
+      state.productId = document.getElementById("selectProduct").value;
+      state.batchQty = qtyVal;
+      state.responsible = document.getElementById("inputRespName").value.trim();
+
+      goToStep(1);
+    }
+
+    /* ==========================================================================
+       5. RENDERIZADO DE ETAPA 1 (INGREDIENTES) Y ETAPA 2 (EMPAQUETADO)
+       ========================================================================== */
+    function renderItemsList(items, containerId, category) {
+      const container = document.getElementById(containerId);
+      const prod = getCurrentProduct();
+
+      container.innerHTML = items.map(item => {
+        const resp = state.responses[item.id] || { status: null, cost: "", note: "" };
+        const calcQty = formatCalcQty(item.qtyPerBatch, prod.baseBatch, state.batchQty);
+        const cardClass = resp.status === "yes" ? "status-yes" : (resp.status === "no" ? "status-no" : "");
+
+        return `
+          <div class="item-card ${cardClass}" id="card-${item.id}">
+            <div class="item-header">
+              <div class="item-img-box">
+                <img src="${item.img}" alt="${item.name}" onerror="handleImgError(this, '${category}')">
+              </div>
+              <div class="item-info">
+                <div class="item-name">${item.name}</div>
+                <div class="item-qty-badge">
+                  Requerido: <strong>${calcQty} ${item.unit}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="choice-grid">
+              <button type="button"
+                class="choice-btn btn-yes ${resp.status === 'yes' ? 'selected' : ''}"
+                onclick="setItemStatus('${item.id}', 'yes', '${category}')">
+                <span>✓ Sí</span>
+                <span class="sub">Se tenía / usado</span>
+              </button>
+
+              <button type="button"
+                class="choice-btn btn-no ${resp.status === 'no' ? 'selected' : ''}"
+                onclick="setItemStatus('${item.id}', 'no', '${category}')">
+                <span>🛒 No</span>
+                <span class="sub">Compra del día</span>
+              </button>
+            </div>
+
+            ${resp.status === "no" ? `
+              <div class="purchase-details">
+                <input type="number" step="0.10" inputmode="decimal"
+                  placeholder="Monto S/"
+                  value="${resp.cost || ''}"
+                  oninput="updateItemMeta('${item.id}', 'cost', this.value)">
+                <input type="text"
+                  placeholder="Nota corta (ej. Bodega esquina)"
+                  value="${resp.note || ''}"
+                  oninput="updateItemMeta('${item.id}', 'note', this.value)">
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setItemStatus(itemId, status, category) {
+      if (!state.responses[itemId]) {
+        state.responses[itemId] = { status: null, cost: "", note: "" };
+      }
+      state.responses[itemId].status = status;
+      saveDraft();
+
+      const prod = getCurrentProduct();
+      if (category === "ingredients") {
+        renderItemsList(prod.ingredients, "ingredientsContainer", "ingredients");
+      } else {
+        renderItemsList(prod.packaging, "packagingContainer", "packaging");
+      }
+    }
+
+    function updateItemMeta(itemId, field, value) {
+      if (!state.responses[itemId]) {
+        state.responses[itemId] = { status: "no", cost: "", note: "" };
+      }
+      state.responses[itemId][field] = value;
+      saveDraft();
+    }
+
+    /* ==========================================================================
+       6. GESTIÓN DE "+ AGREGAR MATERIAL EXTRA" EN CADA ETAPA
+       ========================================================================== */
+    function toggleExtraForm(stage) {
+      const form = document.getElementById(`extraForm-${stage}`);
+      form.classList.toggle("hidden");
+      if (!form.classList.contains("hidden")) {
+        document.getElementById(`extraName-${stage}`).focus();
+      }
+    }
+
+    function toggleExtraCost(stage) {
+      const source = document.getElementById(`extraSource-${stage}`).value;
+      const costInput = document.getElementById(`extraCost-${stage}`);
+      if (source === "no") {
+        costInput.classList.remove("hidden");
+      } else {
+        costInput.classList.add("hidden");
+        costInput.value = "";
+      }
+    }
+
+    function addExtraItem(stage) {
+      const nameInput = document.getElementById(`extraName-${stage}`);
+      const qtyInput = document.getElementById(`extraQty-${stage}`);
+      const sourceSelect = document.getElementById(`extraSource-${stage}`);
+      const costInput = document.getElementById(`extraCost-${stage}`);
+
+      const name = nameInput.value.trim();
+      const qty = qtyInput.value.trim();
+      const isPurchase = sourceSelect.value === "no";
+      const cost = isPurchase ? costInput.value.trim() : "";
+
+      if (!name || !qty) {
+        showToast("⚠️ Completa el nombre y la cantidad extra");
+        return;
+      }
+
+      state.extras[stage].push({
+        id: "ext-" + Date.now(),
+        name,
+        qty,
+        isPurchase,
+        cost
+      });
+
+      // Limpiar campos y ocultar formulario
+      nameInput.value = "";
+      qtyInput.value = "";
+      costInput.value = "";
+      sourceSelect.value = "yes";
+      costInput.classList.add("hidden");
+      document.getElementById(`extraForm-${stage}`).classList.add("hidden");
+
+      saveDraft();
+      renderExtrasList(stage);
+      showToast("✓ Material extra agregado");
+    }
+
+    function removeExtraItem(stage, extraId) {
+      state.extras[stage] = state.extras[stage].filter(e => e.id !== extraId);
+      saveDraft();
+      renderExtrasList(stage);
+    }
+
+    function renderExtrasList(stage) {
+      const listEl = document.getElementById(`extraList-${stage}`);
+      const items = state.extras[stage];
+
+      if (!items.length) {
+        listEl.innerHTML = "";
+        return;
+      }
+
+      listEl.innerHTML = items.map(ext => `
+        <div class="extra-chip ${ext.isPurchase ? 'is-purchase' : ''}">
+          <div>
+            <strong>${ext.name}</strong> (${ext.qty})
+            ${ext.isPurchase
+              ? `<span class="badge-tag badge-buy">Compra del día${ext.cost ? ' · S/ ' + ext.cost : ''}</span>`
+              : `<span class="badge-tag badge-ok">Disponible</span>`
+            }
+          </div>
+          <button type="button" class="btn-remove-extra" onclick="removeExtraItem('${stage}', '${ext.id}')" title="Quitar">✕</button>
+        </div>
+      `).join("");
+    }
+
+    /* ==========================================================================
+       7. VALIDACIÓN Y NAVEGACIÓN ENTRE ETAPAS
+       ========================================================================== */
+    function validateStageItems(items) {
+      const missing = items.filter(item => !state.responses[item.id] || !state.responses[item.id].status);
+      if (missing.length > 0) {
+        showToast(`⚠️ Marca Sí o No en: ${missing[0].name}`);
+        const el = document.getElementById(`card-${missing[0].id}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        return false;
+      }
+      return true;
+    }
+
+    function goToPackaging() {
+      const prod = getCurrentProduct();
+      if (!validateStageItems(prod.ingredients)) return;
+      goToStep(2);
+    }
+
+    function finishAndShowSummary() {
+      const prod = getCurrentProduct();
+      if (!validateStageItems(prod.packaging)) return;
+
+      const record = buildCompletedRecord();
+      state.lastSavedRecord = record;
+      saveRecordToHistory(record);
+      localStorage.removeItem(STORAGE_KEY_DRAFT);
+
+      goToStep(3);
+      showToast("✅ Registro guardado en el historial");
+    }
+
+    function goToStep(stepNum) {
+      state.step = stepNum;
+      // Ocultar historial si estaba abierto
+      document.getElementById("view-history").classList.add("hidden");
+      renderStep();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderStep() {
+      for (let i = 0; i <= 3; i++) {
+        const sec = document.getElementById(`step-${i}`);
+        const pill = document.getElementById(`pill-${i}`);
+        if (i === state.step) {
+          sec.classList.remove("hidden");
+          pill.classList.add("active");
+          pill.classList.remove("done");
+        } else {
+          sec.classList.add("hidden");
+          pill.classList.remove("active");
+          if (i < state.step) pill.classList.add("done");
+          else pill.classList.remove("done");
+        }
+      }
+
+      const prod = getCurrentProduct();
+
+      if (state.step === 0) {
+        document.getElementById("selectProduct").value = state.productId;
+        document.getElementById("inputBatchQty").value = state.batchQty;
+        document.getElementById("inputRespName").value = state.responsible;
+        document.getElementById("productUnitLabel").textContent = prod.unitLabel || "unidades";
+      } else if (state.step === 1) {
+        document.getElementById("bannerProdName1").textContent = prod.name;
+        document.getElementById("bannerQty1").textContent = `${state.batchQty} ${prod.unitLabel || ''}`;
+        renderItemsList(prod.ingredients, "ingredientsContainer", "ingredients");
+        renderExtrasList("ingredients");
+      } else if (state.step === 2) {
+        document.getElementById("bannerProdName2").textContent = prod.name;
+        document.getElementById("bannerQty2").textContent = `${state.batchQty} ${prod.unitLabel || ''}`;
+        renderItemsList(prod.packaging, "packagingContainer", "packaging");
+        renderExtrasList("packaging");
+      } else if (state.step === 3) {
+        renderExtendedSummary(state.lastSavedRecord || buildCompletedRecord());
+      }
+    }
+
+    /* ==========================================================================
+       8. CONSTRUCCIÓN Y RENDERIZADO DEL RESUMEN EXTENDIDO
+       ========================================================================== */
+    function buildCompletedRecord() {
+      const prod = getCurrentProduct();
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const timeStr = now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+
+      const usedYes = [];
+      const boughtNo = [];
+
+      const classifyItems = (items, stageLabel) => {
+        items.forEach(item => {
+          const resp = state.responses[item.id] || { status: "yes", cost: "", note: "" };
+          const calcQty = formatCalcQty(item.qtyPerBatch, prod.baseBatch, state.batchQty);
+          const entry = {
+            stage: stageLabel,
+            name: item.name,
+            qtyText: `${calcQty} ${item.unit}`,
+            cost: resp.cost || "",
+            note: resp.note || ""
+          };
+          if (resp.status === "no") boughtNo.push(entry);
+          else usedYes.push(entry);
+        });
+      };
+
+      classifyItems(prod.ingredients, "Ingrediente");
+      classifyItems(prod.packaging, "Empaquetado");
+
+      const extrasAll = [
+        ...state.extras.ingredients.map(e => ({ ...e, stage: "Ingredientes" })),
+        ...state.extras.packaging.map(e => ({ ...e, stage: "Empaquetado" }))
+      ];
+
+      return {
+        id: "rec-" + Date.now(),
+        timestamp: `${dateStr} ${timeStr}`,
+        productName: prod.name,
+        batchQty: `${state.batchQty} ${prod.unitLabel || "unid."}`,
+        responsible: state.responsible,
+        usedYes,
+        boughtNo,
+        extrasAll
+      };
+    }
+
+    function renderExtendedSummary(rec) {
+      document.getElementById("summaryMeta").textContent =
+        `${rec.productName} · Cantidad: ${rec.batchQty} · ${rec.timestamp}` +
+        (rec.responsible ? ` · Resp: ${rec.responsible}` : "");
+
+      // 1. Insumos usados (Sí)
+      const yesUl = document.getElementById("summaryYesList");
+      if (rec.usedYes.length === 0) {
+        yesUl.innerHTML = `<li class="summary-empty">Ningún insumo marcado como disponible.</li>`;
+      } else {
+        yesUl.innerHTML = rec.usedYes.map(i => `
+          <li>
+            <span><strong>${i.name}</strong> <small style="color:#6b7280;">(${i.stage})</small></span>
+            <strong>${i.qtyText}</strong>
+          </li>
+        `).join("");
+      }
+
+      // 2. Comprados en el momento / Caja del día (No)
+      const noUl = document.getElementById("summaryNoList");
+      if (rec.boughtNo.length === 0) {
+        noUl.innerHTML = `<li class="summary-empty">No hubo compras del día en insumos planeados.</li>`;
+      } else {
+        noUl.innerHTML = rec.boughtNo.map(i => {
+          const extraDetails = [
+            i.cost ? `S/ ${i.cost}` : "",
+            i.note ? i.note : ""
+          ].filter(Boolean).join(" · ");
+          return `
+            <li>
+              <div>
+                <strong>${i.name}</strong> <small style="color:#6b7280;">(${i.stage})</small>
+                ${extraDetails ? `<div style="font-size:0.8rem; color:#b45309; margin-top:2px;">📝 ${extraDetails}</div>` : ""}
+              </div>
+              <strong>${i.qtyText}</strong>
+            </li>
+          `;
+        }).join("");
+      }
+
+      // 3. Material extra agregado
+      const extUl = document.getElementById("summaryExtraList");
+      if (rec.extrasAll.length === 0) {
+        extUl.innerHTML = `<li class="summary-empty">No se agregó material extra.</li>`;
+      } else {
+        extUl.innerHTML = rec.extrasAll.map(e => `
+          <li>
+            <div>
+              <strong>${e.name}</strong> <small style="color:#6b7280;">(${e.stage})</small>
+              <div style="margin-top:2px;">
+                ${e.isPurchase
+                  ? `<span class="badge-tag badge-buy" style="margin-left:0;">Compra del día${e.cost ? ' · S/ ' + e.cost : ''}</span>`
+                  : `<span class="badge-tag badge-ok" style="margin-left:0;">Disponible (Stock)</span>`
+                }
+              </div>
+            </div>
+            <strong>${e.qty}</strong>
+          </li>
+        `).join("");
+      }
+    }
+
+    /* ==========================================================================
+       9. EXPORTACIÓN (TEXTO PLANO WHATSAPP / DESCARGA .TXT)
+       ========================================================================== */
+    function generatePlainTextSummary(rec) {
+      const lines = [];
+      lines.push(`📋 *REPORTE DE PRODUCCIÓN*`);
+      lines.push(`• *Producto:* ${rec.productName}`);
+      lines.push(`• *Cantidad:* ${rec.batchQty}`);
+      lines.push(`• *Fecha:* ${rec.timestamp}`);
+      if (rec.responsible) lines.push(`• *Responsable:* ${rec.responsible}`);
+      lines.push("");
+
+      lines.push(`✅ *INSUMOS USADOS (STOCK / SÍ):*`);
+      if (rec.usedYes.length === 0) {
+        lines.push(`  - Ninguno`);
+      } else {
+        rec.usedYes.forEach(i => {
+          lines.push(`  - ${i.name} [${i.stage}]: ${i.qtyText}`);
+        });
+      }
+      lines.push("");
+
+      lines.push(`🛒 *COMPRADOS EN EL MOMENTO / CAJA DEL DÍA (NO):*`);
+      if (rec.boughtNo.length === 0) {
+        lines.push(`  - Ninguno`);
+      } else {
+        rec.boughtNo.forEach(i => {
+          const meta = [i.cost ? `S/ ${i.cost}` : "", i.note].filter(Boolean).join(" - ");
+          lines.push(`  - ${i.name} [${i.stage}]: ${i.qtyText}${meta ? ` (${meta})` : ""}`);
+        });
+      }
+      lines.push("");
+
+      lines.push(`➕ *MATERIAL EXTRA AGREGADO:*`);
+      if (rec.extrasAll.length === 0) {
+        lines.push(`  - Ninguno`);
+      } else {
+        rec.extrasAll.forEach(e => {
+          const tag = e.isPurchase
+            ? `Compra del día${e.cost ? ` - S/ ${e.cost}` : ""}`
+            : `Disponible`;
+          lines.push(`  - ${e.name} [${e.stage}]: ${e.qty} (${tag})`);
+        });
+      }
+
+      return lines.join("\n");
+    }
+
+    function copySummaryToClipboard() {
+      const rec = state.lastSavedRecord || buildCompletedRecord();
+      const text = generatePlainTextSummary(rec);
+
+      // Uso de textarea temporal + execCommand('copy') para máxima compatibilidad móvil e iFrames
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      try {
+        document.execCommand("copy");
+        showToast("📋 Resumen copiado listo para pegar en WhatsApp");
+      } catch (err) {
+        showToast("⚠️ No se pudo copiar automáticamente");
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function downloadSummaryTxt() {
+      const rec = state.lastSavedRecord || buildCompletedRecord();
+      const text = generatePlainTextSummary(rec);
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      const safeName = rec.productName.toLowerCase().replace(/\s+/g, "-");
+      a.href = url;
+      a.download = `produccion-${safeName}-${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("⬇️ Archivo .TXT descargado");
+    }
+
+    function resetForNewProduction() {
+      state = {
+        step: 0,
+        productId: CATALOGO_PRODUCTOS[0].id,
+        batchQty: 1,
+        responsible: "",
+        responses: {},
+        extras: { ingredients: [], packaging: [] },
+        lastSavedRecord: null
+      };
+      localStorage.removeItem(STORAGE_KEY_DRAFT);
+      goToStep(0);
+      showToast("🔄 Listo para una nueva preparación");
+    }
+
+    /* ==========================================================================
+       10. PERSISTENCIA EN LOCALSTORAGE (BORRADOR + HISTORIAL)
+       ========================================================================== */
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(state));
+      } catch (e) { /* Ignorar si storage está lleno */ }
+    }
+
+    function loadDraftIfAvailable() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DRAFT);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.productId) {
+            state = { ...state, ...parsed };
+          }
+        }
+      } catch (e) { /* Ignorar errores de parseo */ }
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecordToHistory(record) {
+      const history = getHistory();
+      history.unshift(record);
+      // Mantener los últimos 30 registros para no saturar almacenamiento
+      if (history.length > 30) history.pop();
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      const count = getHistory().length;
+      document.getElementById("historyCount").textContent = count;
+    }
+
+    function toggleHistoryView() {
+      const histSec = document.getElementById("view-history");
+      const isHidden = histSec.classList.contains("hidden");
+      if (isHidden) {
+        renderHistoryList();
+        histSec.classList.remove("hidden");
+        histSec.scrollIntoView({ behavior: "smooth" });
+      } else {
+        histSec.classList.add("hidden");
+      }
+    }
+
+    function renderHistoryList() {
+      const history = getHistory();
+      const container = document.getElementById("historyListContainer");
+
+      if (!history.length) {
+        container.innerHTML = `<p class="summary-empty">Aún no hay producciones finalizadas guardadas.</p>`;
+        return;
+      }
+
+      container.innerHTML = history.map((rec, idx) => `
+        <div class="history-item">
+          <div>
+            <strong>${rec.productName}</strong> (${rec.batchQty})<br>
+            <small style="color:#6b7280;">${rec.timestamp} · ${rec.boughtNo.length} compra(s) del día</small>
+          </div>
+          <button type="button" class="btn-icon-small" onclick="viewSavedRecord(${idx})">Ver</button>
+        </div>
+      `).join("");
+    }
+
+    function viewSavedRecord(index) {
+      const history = getHistory();
+      if (history[index]) {
+        state.lastSavedRecord = history[index];
+        goToStep(3);
+      }
+    }
+
+    function clearAllHistory() {
+      localStorage.removeItem(STORAGE_KEY_HISTORY);
+      updateHistoryBadge();
+      renderHistoryList();
+      showToast("🗑️ Historial eliminado");
+    }
+  </script>
+</body>
+</html>
